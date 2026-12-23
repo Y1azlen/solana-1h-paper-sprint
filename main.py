@@ -52,6 +52,11 @@ def on_batch(state, batch):
     orders = []
     for bar in batch.get("bars", []):
         symbol = bar["symbol"]
+        bar = dict(bar)
+        for k in ("o","h","l","c","v","volume","close","open","high","low"):
+            if k in bar:
+                try: bar[k]=float(bar[k])
+                except Exception: bar[k]=0.0
         history.setdefault(symbol, []).append(bar)
     if state.warming_up:
         return []
@@ -101,8 +106,8 @@ def on_batch(state, batch):
         atr_pct = a / price
         scale = min(1.0, max(0.25, VOL_TARGET / atr_pct)) if atr_pct > 0 else 0.25
         slots = max(1, min(len(state.symbols), state.hello["caps"]["max_open_positions"]))
-        notional = int(state.equity / slots * scale)
-        notional = min(notional, state.cash, state.weight_room(symbol))
+        notional = int(float(state.equity) / slots * scale)
+        notional = min(notional, float(state.cash), float(state.weight_room(symbol)))
         if notional <= 0:
             continue
         orders.append({
